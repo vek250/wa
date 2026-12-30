@@ -1910,6 +1910,39 @@ const _publishStatusRef=publishStatus; publishStatus=function(o){
   }catch(e){}
 };
 if(ME) srvInit();
+  
+/* ===== Умный экран входа ===== */
+function srvEntryFields(){
+  // находим все видимые текстовые поля на экране входа, кроме поля телефона
+  const out=[];
+  document.querySelectorAll('input, textarea').forEach(el=>{
+    if(el.offsetParent===null) return;           // скрытые не трогаем
+    if(el.id==='телефон-id') return;             // ← подставьте id поля телефона
+    const ph=(el.placeholder||'').toLowerCase();
+    const nm=(el.name||'').toLowerCase();
+    if(/имя|name|о себе|about|статус/.test(ph+' '+nm)) out.push(el);
+  });
+  return out;
+}
+function srvHideEntryFields(hide){
+  srvEntryFields().forEach(el=>{ el.style.display=hide?'none':''; });
+}
+async function srvCheckPhone(){
+  const pin=document.getElementById('телефон-id'); // ← id поля телефона
+  if(!pin) return;
+  const phone=normPhone(pin.value);
+  if(!/^\+\d{7,15}$/.test(phone)){ srvHideEntryFields(false); return; }
+  const r=await api('lookup',{phone:phone});
+  srvHideEntryFields(!!(r&&r.exists));
+  if(r&&r.exists&&pin.dataset.srvName!==r.name){ // покажем, чей это номер
+    pin.dataset.srvName=r.name;
+    console.log('[SRV] знакомый номер:',r.name);
+  }
+}
+  const _pinEl=document.getElementById('телефон-id'); // ← id поля телефона
+if(_pinEl){
+  _pinEl.addEventListener('input',()=>{ srvHideEntryFields(false); clearTimeout(_pinEl._t); _pinEl._t=setTimeout(srvCheckPhone,600); });
+}
 </script>
 </body>
 </html>
